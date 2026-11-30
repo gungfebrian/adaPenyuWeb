@@ -29,3 +29,113 @@
     --foreground: #ededed;
   }
 }
+
+/* Subtle ocean float & reef sway keyframes for /penyuGallery */
+@keyframes gallery-float-slow {
+  0%,
+  100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-9px) rotate(1deg);
+  }
+}
+
+@keyframes gallery-float-reverse {
+  0%,
+  100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  50% {
+    transform: translateY(7px) rotate(-1deg);
+  }
+}
+
+@keyframes gallery-callout-bob {
+  0%,
+  100% {
+    transform: translateY(0px) rotate(-5deg);
+  }
+  50% {
+    transform: translateY(-4px) rotate(-3.5deg);
+  }
+}
+
+@keyframes gallery-arrow-draw {
+  from {
+    stroke-dashoffset: 680;
+    opacity: 0.25;
+  }
+  to {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+@keyframes gallery-bubble-rise {
+  0% {
+    transform: translateY(14px);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.85;
+  }
+  80% {
+    opacity: 0.65;
+  }
+  100% {
+    transform: translateY(-68px);
+    opacity: 0;
+  }
+}
+
+@keyframes gallery-reef-sway {
+  0%,
+  100% {
+    transform: rotate(-1.5deg);
+  }
+  50% {
+    transform: rotate(1.5deg);
+  }
+}
+
+.gallery-float-slow {
+  animation: gallery-float-slow 5.6s ease-in-out infinite;
+}
+
+.gallery-float-reverse {
+  animation: gallery-float-reverse 6.6s ease-in-out infinite;
+}
+
+.gallery-callout-bob {
+  animation: gallery-callout-bob 3.8s ease-in-out infinite;
+}
+
+.gallery-arrow-draw {
+  stroke-dasharray: 680;
+  stroke-dashoffset: 0;
+  animation: gallery-arrow-draw 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.gallery-bubble-rise {
+  animation: gallery-bubble-rise var(--bubble-dur, 6s) linear infinite;
+  animation-delay: var(--bubble-delay, 0s);
+}
+
+.gallery-reef-sway {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: gallery-reef-sway var(--sway-dur, 4.2s) ease-in-out infinite;
+  animation-delay: var(--sway-delay, 0s);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gallery-float-slow,
+  .gallery-float-reverse,
+  .gallery-callout-bob,
+  .gallery-arrow-draw,
+  .gallery-bubble-rise,
+  .gallery-reef-sway {
+    animation: none !important;
+  }
+}

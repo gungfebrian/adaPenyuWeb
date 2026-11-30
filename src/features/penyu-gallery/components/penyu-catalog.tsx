@@ -3,6 +3,11 @@
 
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { GalleryTurtle } from "../types";
+import {
+  GALLERY_OPEN_MATCH_DEMO_EVENT,
+  GALLERY_OPEN_TURTLE_EVENT,
+} from "./gallery-hero";
+import { MatchDemoDialog } from "./match-demo-dialog";
 
 const FILTER_CHANGE_EVENT = "penyu-gallery:filters-change";
 const focusRing =
@@ -100,12 +105,18 @@ export function PenyuCatalog({ turtles }: { turtles: GalleryTurtle[] }) {
   const query = params.get("q") ?? "";
   const requestedYear = params.get("year");
   const requestedTurtle = params.get("turtle");
-  const [mysteryMode, setMysteryMode] = useState(true);
+  const requestedDemo = params.get("demo");
+  const [mysteryMode, setMysteryMode] = useState(false);
+  const [longSpanOnly, setLongSpanOnly] = useState(false);
   const [revealedIds, setRevealedIds] = useState<Set<string>>(() => new Set());
   const [sightingSelection, setSightingSelection] = useState<{
     turtleId: string;
     index: number;
   } | null>(null);
+  const [inspectorMode, setInspectorMode] = useState<"compare" | "single">("compare");
+  const [compareSide, setCompareSide] = useState<"left" | "right">("left");
+  const [matchDemoOpen, setMatchDemoOpen] = useState(() => requestedDemo === "match");
+  const [matchDemoTurtleId, setMatchDemoTurtleId] = useState<string | undefined>(undefined);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
 
@@ -131,9 +142,10 @@ export function PenyuCatalog({ turtles }: { turtles: GalleryTurtle[] }) {
     const term = query.trim().toLowerCase();
     return turtles.filter((turtle) =>
       (!term || turtle.name.toLowerCase().includes(term)) &&
+      (!longSpanOnly || turtle.lastYear - turtle.firstYear >= 6) &&
       (year === "All" || turtle.sightings.some((sighting) => String(sighting.year) === year)),
     );
-  }, [query, turtles, year]);
+  }, [longSpanOnly, query, turtles, year]);
 
   // A shared profile may be outside the link's filters. Keep it viewable and
   // use the complete archive for navigation in that case.
@@ -157,6 +169,29 @@ export function PenyuCatalog({ turtles }: { turtles: GalleryTurtle[] }) {
   }, [requestedYear, requestedTurtle, selected, year]);
 
   useEffect(() => {
+    const onOpenTurtle = (e: Event) => {
+      const detail = (e as CustomEvent<{ turtleId?: string }>).detail;
+      if (detail?.turtleId) {
+        setSightingSelection(null);
+        setInspectorMode("compare");
+        setCompareSide("left");
+        updateSearch({ turtle: detail.turtleId });
+      }
+    };
+    const onOpenMatchDemo = (e: Event) => {
+      const detail = (e as CustomEvent<{ turtleId?: string }>).detail;
+      setMatchDemoTurtleId(detail?.turtleId);
+      setMatchDemoOpen(true);
+    };
+    window.addEventListener(GALLERY_OPEN_TURTLE_EVENT, onOpenTurtle);
+    window.addEventListener(GALLERY_OPEN_MATCH_DEMO_EVENT, onOpenMatchDemo);
+    return () => {
+      window.removeEventListener(GALLERY_OPEN_TURTLE_EVENT, onOpenTurtle);
+      window.removeEventListener(GALLERY_OPEN_MATCH_DEMO_EVENT, onOpenMatchDemo);
+    };
+  }, []);
+
+  useEffect(() => {
     const dialog = dialogRef.current;
     if (!hasSelection || !dialog) return;
     const previousOverflow = document.body.style.overflow;
@@ -171,11 +206,21 @@ export function PenyuCatalog({ turtles }: { turtles: GalleryTurtle[] }) {
 
   function openTurtle(id: string) {
     setSightingSelection(null);
+    setInspectorMode("compare");
+    setCompareSide("left");
     updateSearch({ turtle: id });
   }
 
   function closeTurtle() {
     updateSearch({ turtle: null });
+  }
+
+  function closeMatchDemo() {
+    setMatchDemoOpen(false);
+    const url = new URL(window.location.href);
+    if (url.searchParams.has("demo")) {
+      updateSearch({ demo: null });
+    }
   }
 
   function revealTurtle(id: string) {
@@ -194,6 +239,7 @@ export function PenyuCatalog({ turtles }: { turtles: GalleryTurtle[] }) {
   }
 
   function resetFilters() {
+    setLongSpanOnly(false);
     updateSearch({ q: null, year: null });
   }
 
@@ -202,7 +248,7 @@ export function PenyuCatalog({ turtles }: { turtles: GalleryTurtle[] }) {
       <section
         id="penyu-catalog"
         aria-labelledby="penyu-catalog-title"
-        className="scroll-mt-24 bg-paper px-[var(--page-gutter)] pt-6 pb-16 sm:pt-10 sm:pb-24"
+        className="relative z-10 -mt-8 scroll-mt-24 rounded-t-[32px] bg-paper px-[var(--page-gutter)] pt-12 pb-16 shadow-[0_-18px_48px_rgba(0,18,34,0.24)] sm:-mt-10 sm:rounded-t-[44px] sm:pt-14 sm:pb-24"
       >
         <div className="mx-auto w-full max-w-[1352px]">
           <div className="flex flex-wrap items-end justify-between gap-4">
@@ -233,8 +279,8 @@ export function PenyuCatalog({ turtles }: { turtles: GalleryTurtle[] }) {
             </p>
           </div>
 
-          <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <label className="flex min-h-12 w-full items-center gap-3 rounded-2xl bg-surface px-4 text-secondary transition-colors focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-secondary sm:max-w-sm">
+          <div className="mt-7 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+            <label className="flex min-h-12 w-full items-center gap-3 rounded-2xl bg-surface px-4 text-secondary transition-colors focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-secondary lg:max-w-sm">
               <GalleryIcon name="search" className="size-4 shrink-0" />
               <span className="sr-only">Search turtles by name</span>
               <input
@@ -275,6 +321,19 @@ export function PenyuCatalog({ turtles }: { turtles: GalleryTurtle[] }) {
 
               <button
                 type="button"
+                aria-pressed={longSpanOnly}
+                onClick={() => setLongSpanOnly((v) => !v)}
+                className={`inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-2xl px-4 font-body text-sm font-medium transition-colors motion-reduce:transition-none ${focusRing} ${
+                  longSpanOnly
+                    ? "bg-primary text-white hover:bg-banner"
+                    : "bg-surface text-primary hover:bg-primary/8"
+                }`}
+              >
+                <span>6+ Yrs Span</span>
+              </button>
+
+              <button
+                type="button"
                 aria-pressed={mysteryMode}
                 aria-describedby="mystery-mode-description"
                 onClick={toggleMysteryMode}
@@ -285,10 +344,21 @@ export function PenyuCatalog({ turtles }: { turtles: GalleryTurtle[] }) {
                 }`}
               >
                 <GalleryIcon name={mysteryMode ? "hidden" : "eye"} className="size-4" />
-                <span>Mystery mode</span>
+                <span>Mystery quiz</span>
                 <span className={`font-detail text-xs ${mysteryMode ? "text-white/75" : "text-secondary"}`}>
                   {mysteryMode ? "On" : "Off"}
                 </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setMatchDemoTurtleId(undefined);
+                  setMatchDemoOpen(true);
+                }}
+                className={`inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-2xl bg-[#EF765F] px-5 font-body text-sm font-semibold text-white shadow-xs transition hover:brightness-105 active:scale-[0.98] ${focusRing}`}
+              >
+                <span>Spot the Match</span>
               </button>
             </div>
           </div>
@@ -297,9 +367,9 @@ export function PenyuCatalog({ turtles }: { turtles: GalleryTurtle[] }) {
             <p id="mystery-mode-description">
               {mysteryMode
                 ? "Names are hidden — study the scales behind the eye, then tap Reveal to check."
-                : "Names are visible. Switch on mystery mode to test your eye."}
+                : "Tap any turtle to compare facial scales across sighting years side-by-side."}
             </p>
-            {(query || year !== "All") && (
+            {(query || year !== "All" || longSpanOnly) && (
               <button
                 type="button"
                 onClick={resetFilters}
@@ -316,6 +386,7 @@ export function PenyuCatalog({ turtles }: { turtles: GalleryTurtle[] }) {
                 const isRevealed = !mysteryMode || revealedIds.has(turtle.id);
                 const number = turtleNumber(indices.get(turtle.id) ?? 0);
                 const title = isRevealed ? turtle.name : `Turtle ${number}`;
+                const yearSpan = turtle.lastYear - turtle.firstYear;
                 return (
                   <li key={turtle.id} data-turtle-card={turtle.id} className="min-w-0">
                     <article className="group/card flex flex-col">
@@ -325,14 +396,19 @@ export function PenyuCatalog({ turtles }: { turtles: GalleryTurtle[] }) {
                         aria-label={`${title}, open photo profile`}
                         className={`block w-full cursor-pointer rounded-[20px] text-left ${focusRing}`}
                       >
-                        <span className="relative block aspect-[6/5] overflow-hidden rounded-[20px] bg-surface shadow-[0_8px_24px_#00263c0d] transition-shadow duration-300 group-hover/card:shadow-[0_14px_34px_#00263c1a] motion-reduce:transition-none">
+                        <span className="relative block aspect-[6/5] overflow-hidden rounded-[20px] bg-[#0B253A]/10 shadow-[0_8px_24px_#00263c0d] transition-shadow duration-300 group-hover/card:shadow-[0_14px_34px_#00263c1a] motion-reduce:transition-none">
                           <img
                             src={turtle.primaryPhoto}
                             alt={`${title}, green sea turtle facial profile`}
-                            loading={visibleIndex < 8 ? "eager" : "lazy"}
+                            loading={visibleIndex < 16 ? "eager" : "lazy"}
                             decoding="async"
                             className="absolute inset-0 h-full w-full object-contain object-center"
                           />
+                          {yearSpan >= 6 && (
+                            <span className="absolute right-2.5 bottom-2.5 rounded-full bg-[#00263C]/85 px-2.5 py-0.5 font-detail text-[11px] font-bold text-[#F7F4EA] backdrop-blur-xs">
+                              {yearSpan} yrs span
+                            </span>
+                          )}
                         </span>
                       </button>
 
@@ -507,80 +583,191 @@ export function PenyuCatalog({ turtles }: { turtles: GalleryTurtle[] }) {
             </header>
 
             <div className="px-5 pt-5 pb-6 sm:px-7 sm:pt-6 sm:pb-7">
-              <div role="group" aria-label="Choose a sighting" className="flex items-center gap-2 overflow-x-auto pb-2">
-                <span className="mr-1 shrink-0 font-detail text-xs font-medium text-secondary">
-                  Sightings
-                </span>
-                {selected.sightings.map((sighting, index) => (
-                  <button
-                    key={sighting.date}
-                    type="button"
-                    aria-pressed={index === sightingIndex}
-                    onClick={() => setSightingSelection({ turtleId: selected.id, index })}
-                    className={`min-h-10 shrink-0 cursor-pointer rounded-full px-4 font-body text-xs font-medium transition-colors ${focusRing} ${
-                      index === sightingIndex
-                        ? "bg-primary text-white"
-                        : "bg-surface text-secondary hover:bg-primary/10 hover:text-primary"
-                    }`}
-                  >
-                    {formatDate(sighting.date)}
-                  </button>
-                ))}
-              </div>
+              {selected.sightings.length >= 2 && (
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                  <div className="inline-flex rounded-full bg-surface p-1">
+                    <button
+                      type="button"
+                      onClick={() => setInspectorMode("compare")}
+                      className={`min-h-9 cursor-pointer rounded-full px-4 font-body text-xs font-semibold transition ${
+                        inspectorMode === "compare"
+                          ? "bg-primary text-white shadow-xs"
+                          : "text-secondary hover:text-primary"
+                      }`}
+                    >
+                      Compare Years ({selected.firstYear} vs {selected.lastYear})
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setInspectorMode("single")}
+                      className={`min-h-9 cursor-pointer rounded-full px-4 font-body text-xs font-semibold transition ${
+                        inspectorMode === "single"
+                          ? "bg-primary text-white shadow-xs"
+                          : "text-secondary hover:text-primary"
+                      }`}
+                    >
+                      Single Sighting (L + R)
+                    </button>
+                  </div>
 
-              <div className="mt-4 grid gap-6 sm:grid-cols-2">
-                {(["left", "right"] as const).map((side) => {
-                  const photo = activeSighting.photos[side];
-                  return (
-                    <article key={side}>
-                      <div className="mb-2.5 flex items-center justify-between gap-3">
-                        <h3 className="font-body text-sm font-semibold capitalize text-primary">
-                          {side} facial profile
-                        </h3>
-                        <span
-                          className="font-detail text-xs text-secondary"
-                          aria-label={photo ? `${photo.po} post-ocular scales` : "Post-ocular scale count unavailable"}
+                  {inspectorMode === "compare" && (
+                    <div className="inline-flex rounded-full bg-surface p-1">
+                      {(["left", "right"] as const).map((side) => (
+                        <button
+                          key={side}
+                          type="button"
+                          onClick={() => setCompareSide(side)}
+                          className={`min-h-8 cursor-pointer rounded-full px-3.5 font-body text-xs font-semibold capitalize transition ${
+                            compareSide === side
+                              ? "bg-[#EF765F] text-white"
+                              : "text-secondary hover:text-primary"
+                          }`}
                         >
-                          PO {photo?.po ?? "—"}
-                        </span>
-                      </div>
-                      <div className="relative grid aspect-[4/3] max-h-[50dvh] place-items-center overflow-hidden rounded-[20px] bg-banner">
-                        {photo ? (
-                          <img
-                            src={photo.path}
-                            alt={`${selectedLabel}, ${side} facial profile on ${formatDate(activeSighting.date)}`}
-                            decoding="async"
-                            className="absolute inset-0 h-full w-full object-contain object-center"
-                          />
-                        ) : (
-                          <p className="font-detail text-sm text-white/75">
-                            No {side} profile recorded
-                          </p>
+                          {side} face
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {inspectorMode === "compare" && selected.sightings.length >= 2 ? (() => {
+                const earliest = selected.sightings[selected.sightings.length - 1]!;
+                const latest = selected.sightings[0]!;
+                const comparisonItems = [
+                  { label: `Earlier · ${formatDate(earliest.date)}`, badge: `${earliest.year}`, photo: earliest.photos[compareSide] },
+                  { label: `Latest · ${formatDate(latest.date)}`, badge: `${latest.year}`, photo: latest.photos[compareSide] },
+                ];
+
+                return (
+                  <div className="grid gap-6 sm:grid-cols-2">
+                    {comparisonItems.map((item) => (
+                      <article key={item.label}>
+                        <div className="mb-2.5 flex items-center justify-between gap-3">
+                          <h3 className="font-body text-sm font-semibold text-primary">
+                            {item.label}
+                          </h3>
+                          <span className="rounded-full bg-[#DCEEE7] px-2.5 py-0.5 font-detail text-xs font-bold text-[#00263C]">
+                            PO {item.photo?.po ?? "—"}
+                          </span>
+                        </div>
+                        <div className="relative grid aspect-[4/3] max-h-[50dvh] place-items-center overflow-hidden rounded-[20px] bg-banner">
+                          {item.photo ? (
+                            <img
+                              src={item.photo.path}
+                              alt={`${selectedLabel}, ${compareSide} facial profile in ${item.badge}`}
+                              decoding="async"
+                              className="absolute inset-0 h-full w-full object-contain object-center"
+                            />
+                          ) : (
+                            <p className="font-detail text-sm text-white/75">
+                              No {compareSide} profile recorded
+                            </p>
+                          )}
+                        </div>
+                        {item.photo && (
+                          <details className="mt-3 rounded-2xl bg-surface px-4 py-2.5 font-detail text-xs text-secondary">
+                            <summary className={`cursor-pointer rounded-sm py-1 font-medium text-primary ${focusRing}`}>
+                              Scale identification codes ({item.photo.idCodes.length})
+                            </summary>
+                            <p className="mt-2 leading-loose text-secondary">
+                              {item.photo.idCodes.join(" · ")}
+                            </p>
+                          </details>
                         )}
-                      </div>
-                      {photo && (
-                        <details className="mt-3 rounded-2xl bg-surface px-4 py-2.5 font-detail text-xs text-secondary">
-                          <summary className={`cursor-pointer rounded-sm py-1 font-medium text-primary ${focusRing}`}>
-                            Scale identification codes ({photo.idCodes.length})
-                          </summary>
-                          <p className="mt-2 leading-loose text-secondary">
-                            {photo.idCodes.join(" · ")}
-                          </p>
-                        </details>
-                      )}
-                    </article>
-                  );
-                })}
-              </div>
+                      </article>
+                    ))}
+                  </div>
+                );
+              })() : (
+                <>
+                  <div role="group" aria-label="Choose a sighting" className="flex items-center gap-2 overflow-x-auto pb-2">
+                    <span className="mr-1 shrink-0 font-detail text-xs font-medium text-secondary">
+                      Sightings
+                    </span>
+                    {selected.sightings.map((sighting, index) => (
+                      <button
+                        key={sighting.date}
+                        type="button"
+                        aria-pressed={index === sightingIndex}
+                        onClick={() => setSightingSelection({ turtleId: selected.id, index })}
+                        className={`min-h-10 shrink-0 cursor-pointer rounded-full px-4 font-body text-xs font-medium transition-colors ${focusRing} ${
+                          index === sightingIndex
+                            ? "bg-primary text-white"
+                            : "bg-surface text-secondary hover:bg-primary/10 hover:text-primary"
+                        }`}
+                      >
+                        {formatDate(sighting.date)}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="mt-4 grid gap-6 sm:grid-cols-2">
+                    {(["left", "right"] as const).map((side) => {
+                      const photo = activeSighting.photos[side];
+                      return (
+                        <article key={side}>
+                          <div className="mb-2.5 flex items-center justify-between gap-3">
+                            <h3 className="font-body text-sm font-semibold capitalize text-primary">
+                              {side} facial profile
+                            </h3>
+                            <span
+                              className="font-detail text-xs text-secondary"
+                              aria-label={photo ? `${photo.po} post-ocular scales` : "Post-ocular scale count unavailable"}
+                            >
+                              PO {photo?.po ?? "—"}
+                            </span>
+                          </div>
+                          <div className="relative grid aspect-[4/3] max-h-[50dvh] place-items-center overflow-hidden rounded-[20px] bg-banner">
+                            {photo ? (
+                              <img
+                                src={photo.path}
+                                alt={`${selectedLabel}, ${side} facial profile on ${formatDate(activeSighting.date)}`}
+                                decoding="async"
+                                className="absolute inset-0 h-full w-full object-contain object-center"
+                              />
+                            ) : (
+                              <p className="font-detail text-sm text-white/75">
+                                No {side} profile recorded
+                              </p>
+                            )}
+                          </div>
+                          {photo && (
+                            <details className="mt-3 rounded-2xl bg-surface px-4 py-2.5 font-detail text-xs text-secondary">
+                              <summary className={`cursor-pointer rounded-sm py-1 font-medium text-primary ${focusRing}`}>
+                                Scale identification codes ({photo.idCodes.length})
+                              </summary>
+                              <p className="mt-2 leading-loose text-secondary">
+                                {photo.idCodes.join(" · ")}
+                              </p>
+                            </details>
+                          )}
+                        </article>
+                      );
+                    })}
+                  </div>
+                </>
+              )}
 
               <p className="mt-5 font-detail text-xs leading-relaxed text-secondary">
                 PO counts the post-ocular scales behind the eye. Compare the same side across
-                sightings to follow an individual turtle.
+                sightings to verify an individual turtle across years.
               </p>
             </div>
           </>
         )}
       </dialog>
+
+      {matchDemoOpen && (
+        <MatchDemoDialog
+          key={matchDemoTurtleId ?? "default"}
+          open={matchDemoOpen}
+          initialTurtleId={matchDemoTurtleId}
+          turtles={turtles}
+          onClose={closeMatchDemo}
+          onInspectTurtle={(turtleId) => openTurtle(turtleId)}
+        />
+      )}
     </>
   );
 }

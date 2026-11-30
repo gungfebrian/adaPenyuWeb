@@ -194,7 +194,10 @@ export function LandingHeader() {
             </button>
           </div>
         </div>
-        <Link href={resolveHref("#contact")} data-nav-paint="surface" className="group/link pointer-events-auto hidden min-h-12 items-center gap-3 rounded-2xl bg-primary px-5 text-sm font-medium text-white [background-image:var(--nav-paint)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-secondary md:inline-flex"><NavigationLabel adaptive>Get Involved</NavigationLabel><span aria-hidden="true" data-nav-paint="ink" className="bg-clip-text text-transparent [background-image:var(--nav-paint)]">↗</span></Link>
+        <Link href={resolveHref("#contact")} data-nav-paint="surface" className="group/link pointer-events-auto hidden min-h-12 items-center gap-2 rounded-2xl bg-primary px-5 text-sm font-medium text-white shadow-[0_4px_20px_#00263c08] [background-image:var(--nav-paint)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-secondary md:inline-flex">
+          <NavigationLabel adaptive>Get Involved</NavigationLabel>
+          <span aria-hidden="true" data-nav-paint="ink" className="block size-4 shrink-0 bg-white transition-transform duration-200 ease-out group-hover/link:translate-x-0.5 group-hover/link:-translate-y-0.5 motion-reduce:transition-none [background-image:var(--nav-paint)] [mask-image:url('/icons/nav-arrow-up-right.svg')] [mask-position:center] [mask-repeat:no-repeat] [mask-size:contain]" />
+        </Link>
       </div>
       <AnimatePresence initial={false}>
       {isMobileMenuOpen && <MobileNavigationPanel panelRef={mobilePanelRef} id={mobileMenuId}>
