@@ -21,8 +21,23 @@ export function BenefitsSection() {
       <div data-stagger className="relative mt-[26px] grid grid-cols-1 gap-4 md:mt-[1.3709cqw] md:ml-[3.1085cqw] md:grid-cols-[26.1905cqw_27.9762cqw_34.9868cqw] md:gap-0">
         {benefits.map((benefit) => <BenefitCard key={benefit.title} {...benefit} />)}
       </div>
+      <div data-reveal className="mx-auto mt-16 max-w-2xl text-center md:mt-[6.5cqw]">
+        <p className="inline-flex items-center gap-2 font-detail text-sm font-semibold text-secondary md:text-base">
+          <svg viewBox="0 0 20 20" fill="none" aria-hidden="true" className="size-4">
+            <rect x="5.25" y="2.25" width="9.5" height="15.5" rx="2.25" stroke="currentColor" strokeWidth="1.7" />
+            <path d="M8.75 4.75H11.25" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+          </svg>
+          <span>iPhone app</span>
+        </p>
+        <h3 className="mt-2.5 font-display text-[clamp(28px,3.6vw,46px)] leading-[1.18] font-medium tracking-[-0.02em] text-primary">
+          Built for field rangers
+        </h3>
+        <p className="mx-auto mt-3 max-w-[46ch] font-body text-base leading-relaxed text-secondary md:text-lg">
+          Photograph facial patterns, check coastal sightings on the map, and confirm matches on site.
+        </p>
+      </div>
       <PhoneCarousel />
-      <div data-prototype-sequence className="relative mx-auto hidden md:mt-[4cqw] md:block md:w-[66.1376cqw] md:max-w-[1000px]">
+      <div data-prototype-sequence className="relative mx-auto hidden md:mt-[3.5cqw] md:block md:w-[66.1376cqw] md:max-w-[1000px]">
       <div className="relative flex items-start justify-between gap-[4%]">
         {prototypeScreens.map((screen, index) => (
           <figure data-phone key={screen.name} className={`group/phone shrink-0 origin-top ${index === 1 ? "z-2" : "z-1"} ${screen.position}`}>

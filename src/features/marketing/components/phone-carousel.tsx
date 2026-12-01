@@ -58,7 +58,7 @@ export function PhoneCarousel({ compact = false }: { compact?: boolean }) {
           </figure>
         ))}
       </div>
-      <p aria-live="polite" aria-atomic="true" className="mt-4 text-center text-sm text-secondary">{active + 1} / {prototypeScreens.length} · {prototypeScreens[active].title}</p>
+      <p aria-live="polite" aria-atomic="true" className="mt-4 text-center font-detail text-sm text-secondary">{active + 1} of {prototypeScreens.length}</p>
       <div className="mt-2 flex items-center justify-center gap-4">
         <button type="button" aria-label="Previous prototype screen" disabled={active === 0} onClick={() => goTo(active - 1)} className="flex size-11 items-center justify-center rounded-full bg-primary/5 text-primary transition-colors hover:bg-primary/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-default disabled:opacity-30 motion-reduce:transition-none"><span aria-hidden="true">←</span></button>
         <div className="flex items-center">

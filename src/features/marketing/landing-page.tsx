@@ -2,6 +2,7 @@ import { HeroSection } from "./sections/hero-section";
 import { StorySection } from "./sections/story-section";
 import { HowItWorksSection } from "./sections/how-it-works-section";
 import { BenefitsSection } from "./sections/benefits-section";
+import { MacAppSection } from "./sections/mac-app-section";
 import { ProgressSection } from "./sections/progress-section";
 import { AboutSection, ContributionSection, ContactSection, FaqSection, MarketingFooter } from "./sections/community-section";
 import { LandingMotion } from "./motion/landing-motion";
@@ -16,6 +17,7 @@ export function LandingPage() {
       <StoryScene anchor="how-it-works" layer={2}><HowItWorksSection /></StoryScene>
     </div>
     <StoryScene layer={3}><BenefitsSection /></StoryScene>
+    <StoryScene layer={3}><MacAppSection /></StoryScene>
     <StoryScene layer={4}><ProgressSection /></StoryScene>
     <StoryScene anchor="about-us" layer={5}><AboutSection /></StoryScene>
     <StoryScene layer={5}><ContributionSection /></StoryScene>

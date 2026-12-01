@@ -1,31 +1,72 @@
-/** iOS app screenshots shared by the desktop fan, mobile carousel, and modal gallery. */
+/** iPhone app screenshots for field rangers shared by the desktop fan and mobile carousel. */
 export const prototypeScreens = [
   {
-    name: "app-photo",
-    src: "/images/marketing/app-photo.webp",
-    width: 378,
-    height: 780,
-    title: "Photograph",
-    alt: "Guided facial-pattern capture screen in the AdaPenyu iOS app",
+    name: "app-camera",
+    src: "/images/marketing/app-camera.webp",
+    width: 675,
+    height: 1380,
+    title: "Field capture",
+    alt: "Guided facial-pattern capture screen in the AdaPenyu iPhone app",
     position: "relative mt-[3.5%] w-[29%]",
   },
   {
-    name: "app-catalogue",
-    src: "/images/marketing/app-catalogue.webp",
-    width: 378,
-    height: 780,
-    title: "Shared catalogue",
-    alt: "Sea Turtle Group shared catalogue in the AdaPenyu iOS app",
+    name: "app-map",
+    src: "/images/marketing/app-map.webp",
+    width: 675,
+    height: 1380,
+    title: "Sightings map",
+    alt: "Coastal turtle sightings map across Bali beaches in the AdaPenyu iPhone app",
     position: "relative w-[33.5%]",
   },
   {
-    name: "app-record",
-    src: "/images/marketing/app-record.webp",
-    width: 378,
-    height: 780,
-    title: "Turtle record",
-    alt: "Individual turtle profile and body condition history in the AdaPenyu iOS app",
+    name: "app-match",
+    src: "/images/marketing/app-match.webp",
+    width: 675,
+    height: 1380,
+    title: "Pattern match",
+    alt: "Possible facial pattern matches showing a 94 percent match for Benjamin in the AdaPenyu iPhone app",
     position: "relative mt-[3.5%] w-[29%]",
+  },
+] as const;
+
+export interface MacShowcaseScreen {
+  id: string;
+  label: string;
+  src: string;
+  width: number;
+  height: number;
+  caption: string;
+  alt: string;
+}
+
+/** Curated Mac app views built for marine scientists and research teams. */
+export const macShowcaseScreens: readonly MacShowcaseScreen[] = [
+  {
+    id: "h3-map",
+    label: "H3 Grid",
+    src: "/images/marketing/mac-h3-map.webp",
+    width: 1600,
+    height: 973,
+    caption: "Aggregate coastal sightings into H3 hexagons to spot feeding and nesting hotspots.",
+    alt: "AdaPenyu Mac app showing an H3 hexagonal density map of sea turtle sightings around Bali",
+  },
+  {
+    id: "overview",
+    label: "Overview",
+    src: "/images/marketing/mac-overview.webp",
+    width: 1600,
+    height: 973,
+    caption: "Track unique individuals, seasonal sighting trends, and export verified records.",
+    alt: "AdaPenyu Mac app overview dashboard with 457 observed turtles, 2,033 confirmed sightings, trend chart, and data export controls",
+  },
+  {
+    id: "global-map",
+    label: "Global Map",
+    src: "/images/marketing/mac-global-map.webp",
+    width: 1600,
+    height: 973,
+    caption: "Follow clustered sighting records across partner regions and conservation networks.",
+    alt: "AdaPenyu Mac app global sightings map with clustered encounters across 28 countries",
   },
 ] as const;
 
